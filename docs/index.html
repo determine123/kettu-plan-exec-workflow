@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kettu 规划—执行工作流：Codex / Gemini 强模型规划与验收，码道等国产订阅模型负责执行编码。零 API Key，复用本机登录态与 AK/SK。附开源 MCP 桥、安装教程与真实验证案例。">
+<title>Kettu 规划—执行工作流 · 强模型规划，国产模型干活</title>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --surface-2: #f2f1ec;
+    --text: #171a18;
+    --muted: #5b625d;
+    --faint: #878d87;
+    --border: #e2e2da;
+    --accent: #22795c;
+    --accent-soft: #e6f2eb;
+    --accent-text: #175c45;
+    --code-bg: #141b18;
+    --code-text: #e8f2ec;
+    --shadow: 0 18px 50px rgba(24, 40, 32, 0.08);
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  html[data-theme="dark"] {
+    --bg: #0f1311;
+    --surface: #161c19;
+    --surface-2: #1d2521;
+    --text: #e9eeea;
+    --muted: #a8b2ab;
+    --faint: #7b857e;
+    --border: #2c3731;
+    --accent: #7fd3ac;
+    --accent-soft: #1a332a;
+    --accent-text: #a8e7c9;
+    --code-bg: #0a0e0c;
+    --code-text: #d9e8de;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.75; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-text); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; }
+  .mono { font-family: var(--mono); }
+
+  .progress { position: fixed; inset: 0 auto auto 0; height: 3px; width: 0; z-index: 120; background: linear-gradient(90deg, var(--accent), #9ac98f); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 90; height: 64px;
+    display: flex; align-items: center; gap: 20px; padding: 0 32px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .top-links { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .top-links a { padding: 6px 11px; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .top-links a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+  .top-links a.gh { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .icon-btn { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .icon-btn:hover { color: var(--accent-text); border-color: var(--accent); }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .menu-btn { display: none; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  section { scroll-margin-top: 80px; }
+
+  .hero { padding: 76px 0 64px; border-bottom: 1px solid var(--border); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 56px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 5px 11px; }
+  h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.12; letter-spacing: -0.045em; margin: 20px 0 20px; }
+  h1 em { font-style: normal; color: var(--accent-text); }
+  .lede { color: var(--muted); font-size: 17px; line-height: 1.8; max-width: 600px; margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 650; }
+  .btn:hover { border-color: var(--accent); color: var(--accent-text); text-decoration: none; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  html[data-theme="dark"] .btn.primary { color: #0f1713; }
+  .btn.primary:hover { opacity: .9; color: #fff; }
+  html[data-theme="dark"] .btn.primary:hover { color: #0f1713; }
+  .facts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 30px; }
+  .fact { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 5px 9px; }
+
+  .mock { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .mock-bar { display: flex; align-items: center; gap: 6px; padding: 11px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .mock-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+  .mock-bar b { margin-left: 8px; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--faint); }
+  .mock-body { padding: 18px; }
+  .mock-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .mock-head strong { font-size: 15px; }
+  .pill { font-family: var(--mono); font-size: 10px; padding: 4px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); }
+  .flow-line { display: grid; gap: 8px; }
+  .step { display: flex; gap: 11px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .step-n { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+  .step-t { font-size: 13px; line-height: 1.55; }
+  .step-t b { font-weight: 700; }
+  .step-t span { color: var(--muted); }
+  .mock-log { font-family: var(--mono); font-size: 11px; color: var(--muted); margin: 14px 0 0; display: grid; gap: 4px; }
+  .mock-log b { color: var(--accent-text); font-weight: 600; }
+
+  .section { padding: 68px 0; border-bottom: 1px solid var(--border); }
+  .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 10px; }
+  h2 { font-size: clamp(26px, 3.6vw, 38px); line-height: 1.25; letter-spacing: -0.03em; margin: 0 0 14px; }
+  .sub { color: var(--muted); font-size: 16px; max-width: 700px; margin: 0 0 30px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .card:hover { border-color: var(--accent); }
+  .card-ico { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; margin-bottom: 14px; }
+  .card-ico svg { width: 19px; height: 19px; }
+  .card h3 { font-size: 16px; margin: 0 0 8px; }
+  .card p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.7; }
+
+  .timeline { display: grid; gap: 0; }
+  .tl-item { display: grid; grid-template-columns: 116px 1fr; gap: 22px; padding: 20px 0; border-top: 1px solid var(--border); }
+  .tl-item:first-child { border-top: 0; }
+  .tl-role { font-family: var(--mono); font-size: 12px; color: var(--accent-text); font-weight: 700; padding-top: 3px; }
+  .tl-body h3 { margin: 0 0 5px; font-size: 17px; }
+  .tl-body p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .note { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+  .note h3 { margin: 0 0 10px; font-size: 17px; }
+  .note p, .note li { color: var(--muted); font-size: 14px; }
+  .note ul { margin: 0; padding-left: 20px; }
+  .note li { margin-bottom: 7px; }
+
+  .code-wrap { position: relative; background: var(--code-bg); border-radius: 12px; margin: 18px 0 0; overflow: hidden; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .code-head span { font-family: var(--mono); font-size: 11px; color: #9fb3a6; }
+  .copy-btn { font-family: var(--mono); font-size: 11px; color: #cfe0d5; background: rgba(255,255,255,.08); border: 0; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  .copy-btn:hover { background: rgba(255,255,255,.16); }
+  pre { margin: 0; padding: 16px; overflow-x: auto; color: var(--code-text); font-family: var(--mono); font-size: 12.5px; line-height: 1.7; }
+  pre .c { color: #86a893; }
+
+  .steps { display: grid; gap: 12px; counter-reset: s; }
+  .step-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 18px 58px; position: relative; }
+  .step-card::before { counter-increment: s; content: counter(s); position: absolute; left: 18px; top: 18px; width: 26px; height: 26px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-family: var(--mono); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .step-card h3 { margin: 0 0 8px; font-size: 16px; }
+  .step-card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .faq { display: grid; gap: 10px; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 18px; }
+  details[open] { border-color: var(--accent); }
+  summary { cursor: pointer; padding: 16px 0; font-weight: 650; font-size: 15px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--accent-text); font-family: var(--mono); }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+
+  .docs-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .docs-cta .btn { text-decoration: none; }
+
+  footer { padding: 34px 0 46px; color: var(--muted); font-size: 13px; }
+  .foot-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
+  .foot-row a { color: var(--accent-text); }
+
+  @media (max-width: 880px) {
+    .hero-grid, .split { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .menu-btn { display: grid; }
+    .top-links { display: none; }
+    .top-links.open { display: flex; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 20px; }
+    .topbar { padding: 0 20px; }
+    .cards { grid-template-columns: 1fr; }
+    .tl-item { grid-template-columns: 1fr; gap: 6px; }
+    .hero { padding: 54px 0 46px; }
+  }
+</style>
+</head>
+<body id="top">
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="2.2"/></svg>
+    </span>
+    <span>Kettu 规划—执行工作流</span>
+  </div>
+  <nav class="top-links" id="topLinks">
+    <a href="#flow">工作流</a>
+    <a href="#features">功能</a>
+    <a href="#install">安装</a>
+    <a href="#faq">常见问题</a>
+    <a class="gh" href="https://github.com/determine123/kettu-plan-exec-workflow" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" title="切换明暗主题" aria-label="切换明暗主题">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+  </button>
+  <button class="icon-btn menu-btn" id="menuBtn" title="菜单" aria-label="菜单">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Planner → Executor · 零 API Key</span>
+      <h1>强模型规划，<br><em>国产模型干活。</em></h1>
+      <p class="lede">在 Kettu 里让 Codex / Gemini 负责拆解任务与验收，把真正的编码、改写、排错交给本机已订阅的国产模型（华为码道 CodeArts Agent 等）。全程复用本机登录态与 AK/SK，不按量、不要 API Key。</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/determine123/kettu-plan-exec-workflow" target="_blank" rel="noopener">查看 GitHub 仓库 ↗</a>
+        <a class="btn" href="#install">快速安装</a>
+        <a class="btn" href="https://github.com/determine123/kettu-plan-exec-workflow/blob/main/docs/配置指南.md" target="_blank" rel="noopener">完整配置指南 ↗</a>
+      </div>
+      <div class="facts">
+        <span class="fact">MIT License</span>
+        <span class="fact">MCP 2025-03-26</span>
+        <span class="fact">Zero API Key</span>
+        <span class="fact">Windows · Node 18+</span>
+      </div>
+    </div>
+    <div class="mock" aria-label="工作流示意">
+      <div class="mock-bar"><span></span><span></span><span></span><b>kettu · codex session</b></div>
+      <div class="mock-body">
+        <div class="mock-head"><strong>用 codearts 写一个 pair_sum.py</strong><span class="pill">plan mode</span></div>
+        <div class="flow-line">
+          <div class="step"><span class="step-n">1</span><div class="step-t"><b>Codex 规划</b> <span>· 拆解规格、定验收标准</span></div></div>
+          <div class="step"><span class="step-n">2</span><div class="step-t"><b>codearts_run (MCP)</b> <span>· 派活给码道 GLM-5.3</span></div></div>
+          <div class="step"><span class="step-n">3</span><div class="step-t"><b>码道执行</b> <span>· 写文件、排序 + 双指针</span></div></div>
+          <div class="step"><span class="step-n">4</span><div class="step-t"><b>Codex 本机验收</b> <span>· python 运行示例</span></div></div>
+        </div>
+        <p class="mock-log">$ print(pair_sum([1,5,5,2,3],8))<br><b>→ [(3, 5)]</b> &nbsp; exit 0 &nbsp; ✓</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <p class="kicker">What it does</p>
+    <h2>为「强规划 + 便宜执行」而生的几组开关</h2>
+    <p class="sub">把业界的 Planner–Executor 思路落到一台已经装好 Kettu + Codex（ChatGPT Plus）+ 码道 CLI 的 Windows 机器上，并把中间那层 MCP 桥开源。</p>
+    <div class="cards">
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg></div><h3>零 API Key</h3><p>复用本机码道登录态与 cli-credentials.json 里的 AK/SK，密钥只注入子进程环境，不上传、不记录。</p></div>
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M8 11v3a2 2 0 0 0 2 2h3"/></svg></div><h3>双规划端</h3><p>同一套 MCP 工具同时挂给 Codex 与 Gemini / Antigravity，谁有额度谁上，规划端可随时切换。</p></div>
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg></div><h3>标准 MCP 协议</h3><p>零依赖、单文件 stdio server（MCP 2025-03-26），任何 MCP 客户端都能调用，不绑定 Kettu。</p></div>
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h4"/></svg></div><h3>国产模型可选</h3><p>codearts_run 支持指定 GLM、DeepSeek、Kimi、盘古等模型；codearts_models 列出当前可用 ID。</p></div>
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 13 5 5L20 6"/></svg></div><h3>端到端可验证</h3><p>附冒烟测试客户端与三个真实跑通的案例（冒泡、快排、pair_sum），证明规划→执行→验收闭环。</p></div>
+      <div class="card"><div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div><h3>故障排查文档</h3><p>记录两个真实踩过的坑：码道文件夹信任大小写敏感、Codex 升级后 node_repl 路径失效导致命令空输出。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="flow">
+  <div class="wrap">
+    <p class="kicker">A task, step by step</p>
+    <h2>一次任务的完整流转</h2>
+    <p class="sub">规划层负责「做什么、怎么验收」，执行层负责「把它做出来」。执行层产出回传给规划层，由规划层在本机真正运行测试完成验收。</p>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-role">规划层</div><div class="tl-body"><h3>Codex / Gemini 拆解任务</h3><p>强模型进入 plan 模式，读项目规则、拟定行为规格与验收标准，决定交给哪个模型执行。</p></div></div>
+      <div class="tl-item"><div class="tl-role">MCP 桥</div><div class="tl-body"><h3>codearts_run 派活</h3><p>标准 MCP 工具把 prompt 与模型 ID 传给本机码道桥，零依赖单文件，不监听网络。</p></div></div>
+      <div class="tl-item"><div class="tl-role">执行层</div><div class="tl-body"><h3>码道国产模型产出</h3><p>GLM / DeepSeek / Kimi / 盘古等已订阅模型真正写代码、改文件、生成实现文本。</p></div></div>
+      <div class="tl-item"><div class="tl-role">规划层</div><div class="tl-body"><h3>本机 pytest 验收闭环</h3><p>规划层在本机执行 python / pytest 验证产出，失败就再派一轮，形成完整闭环。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="privacy">
+  <div class="wrap">
+    <p class="kicker">Privacy first</p>
+    <h2>凭证留在你的电脑上</h2>
+    <div class="split">
+      <div class="note">
+        <h3>只在本机 stdio 运行</h3>
+        <ul>
+          <li>MCP server 不监听网络、不上传任何文件。</li>
+          <li>读取 ~/.codeartsdoer/cli-credentials.json 的 AK/SK 注入码道子进程，不记录、不外发。</li>
+          <li>仓库不含真实密钥、账号或本机路径，示例路径仅作演示。</li>
+          <li>不破解、不绕过任何计费，仅在用户已有合法订阅的前提下复用官方 CLI 登录态。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>使用前请确认</h3>
+        <p>你有权在自动化流程中使用相应模型的订阅；并已按码道要求把项目目录加入受信任文件夹（注意盘符大小写）。使用前请确认你有权在自动化流程中使用相应模型的订阅。</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>验收示例</span><button class="copy-btn">复制</button></div>
+<pre>python -m pytest -q test_qsort.py
+<span class="c"># → 14 passed in 0.04s</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install">
+  <div class="wrap">
+    <p class="kicker">Install</p>
+    <h2>三步接好，就能开工</h2>
+    <p class="sub">前置：Kettu 桌面版、有额度的 Codex（ChatGPT Plus）、已安装并登录的码道 CLI、Node.js 18+。</p>
+    <div class="steps">
+      <div class="step-card"><h3>克隆仓库并确认码道 CLI 可用</h3><p>git clone 后执行 <span class="mono">codearts.cmd -m auto "只回复OK"</span>，能返回 AI 回复即可。</p></div>
+      <div class="step-card"><h3>注册 MCP server</h3><p>编辑 ~/.codex/config.toml 追加 [mcp_servers.codearts]，把 node.exe 与 server.mjs 换成你的实际路径；可选地用 agy mcp add 挂给 Gemini。</p></div>
+      <div class="step-card"><h3>冒烟测试并重载 Kettu</h3><p>运行 mcp-server/test-client.mjs 看到 codearts_run 返回 OK，然后在 Kettu 设置里点「重新加载环境」或重启。</p></div>
+    </div>
+    <div class="code-wrap">
+      <div class="code-head"><span>~/.codex/config.toml</span><button class="copy-btn">复制</button></div>
+<pre>[mcp_servers.codearts]
+command = 'C:\path\to\node.exe'
+args = ['D:\path\to\kettu-plan-exec-workflow\mcp-server\server.mjs']
+env = { CODEARTS_MCP_CWD = "D:\你的项目目录", CODEARTS_MCP_TIMEOUT = "300000" }
+startup_timeout_sec = 30</pre>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <p class="kicker">Questions</p>
+    <h2>常见问题</h2>
+    <div class="faq">
+      <details><summary>Gemini 一定要有额度吗？</summary><p>不一定。Codex 与 Gemini 是两套独立规划端，谁有额度谁上。如果 Gemini 的 Antigravity 账号 credits 不足，只用 Codex 规划也能完整跑通整条链路。</p></details>
+      <details><summary>命令空输出、python 进程拉不起来怎么办？</summary><p>常见根因是 ~/.codex/config.toml 里 node_repl 执行器路径指向了旧 runtime hash，而客户端升级后目录已不存在。把配置里所有旧 hash 替换为现存目录 hash，然后重启 Kettu。</p></details>
+      <details><summary>码道提示「文件夹未被信任」？</summary><p>码道对 cwd 做信任校验，且 Windows 盘符大小写敏感。确认 CODEARTS_MCP_CWD 与 trustedFolders 里的大小写完全一致（例如都用 D:\...）。</p></details>
+      <details><summary>码道说「本机终端无法回传验证输出」？</summary><p>这是码道 CLI 非交互输出通道的已知限制，不影响写文件。验收交给规划层（Codex）在本机执行测试完成，这正是本工作流的分工设计。</p></details>
+      <details><summary>会把我的账号或密钥上传吗？</summary><p>不会。MCP server 只在本机 stdio 运行，不监听网络、不上传文件；AK/SK 只注入子进程环境，不记录不外发。仓库也不含任何真实凭证。</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="docs">
+  <div class="wrap">
+    <p class="kicker">Read the docs</p>
+    <h2>从安装到排错，一份文档说完</h2>
+    <p class="sub">仓库里还有完整配置指南、三个真实案例与配置模板。如果你只想先看看效果，从 README 开始最快。</p>
+    <div class="docs-cta">
+      <a class="btn primary" href="https://github.com/determine123/kettu-plan-exec-workflow#readme" target="_blank" rel="noopener">README ↗</a>
+      <a class="btn" href="https://github.com/determine123/kettu-plan-exec-workflow/blob/main/docs/配置指南.md" target="_blank" rel="noopener">配置指南 ↗</a>
+      <a class="btn" href="https://github.com/determine123/kettu-plan-exec-workflow/tree/main/examples" target="_blank" rel="noopener">示例案例 ↗</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>个人维护，与 OpenAI、Google、华为、Kettu 官方无隶属关系。原创代码采用 MIT License。</span>
+    <span><a href="https://github.com/determine123/kettu-plan-exec-workflow" target="_blank" rel="noopener">GitHub</a> · <a href="#top">回到顶部</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const root = document.documentElement;
+  const saved = localStorage.getItem('kpew-site-theme');
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = saved || (dark ? 'dark' : 'light');
+  const icon = document.getElementById('themeIcon');
+  function sync() {
+    icon.innerHTML = root.dataset.theme === 'dark'
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+      : '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>';
+  }
+  sync();
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('kpew-site-theme', root.dataset.theme);
+    sync();
+  });
+  const progress = document.getElementById('progress');
+  function onScroll() {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const text = btn.closest('.code-wrap').querySelector('pre').innerText;
+      try { await navigator.clipboard.writeText(text); btn.textContent = '已复制 ✓'; }
+      catch (e) { btn.textContent = '请手动复制'; }
+      setTimeout(function () { btn.textContent = '复制'; }, 1600);
+    });
+  });
+  const menu = document.getElementById('menuBtn');
+  const links = document.getElementById('topLinks');
+  menu.addEventListener('click', function () { links.classList.toggle('open'); });
+  links.addEventListener('click', function (e) { if (e.target.tagName === 'A') links.classList.remove('open'); });
+})();
+</script>
+</body>
+</html>

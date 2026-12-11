@@ -4,6 +4,8 @@
 
 当前版本：**1.0.0**。本项目由个人维护，与 OpenAI、Google、华为、Kettu 官方无隶属关系。
 
+> **官网与完整教程**：https://determine123.github.io/kettu-plan-exec-workflow/
+
 ## 为什么做这个
 
 订阅制的国产 coding agent（码道 / Qoder / CodeBuddy 等）通常按积分计费，而强推理模型（Codex、Gemini）适合做规划和验收，但让它们逐字写全部代码很贵。业界的 Planner–Executor（Plan/Act 双模型）思路是：**强模型只做少量高价值决策，便宜/已订阅的模型承担执行**。
