@@ -1,0 +1,23 @@
+# Local credentials — never commit
+cli-credentials.json
+*.token
+*.key
+.env
+.publish-local.json
+
+# Local machine config / caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
+
+# Screenshots and runtime logs
+*.log
+*.png
+*.jpg
+
+# Worktrees and generated artifacts
+-infra比赛-worktrees/
+dist/

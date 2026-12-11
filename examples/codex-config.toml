@@ -1,0 +1,11 @@
+# 示例：把 codearts MCP server 挂给 Codex（Kettu 驱动的 Codex 同样读此文件）
+# 复制到 ~/.codex/config.toml 的末尾，按需替换路径，然后重启 Kettu。
+
+[mcp_servers.codearts]
+# Node.js 可执行文件（用绝对路径）
+command = 'C:\path\to\node.exe'
+# 本仓库 mcp-server/server.mjs 的绝对路径
+args = ['D:\path\to\kettu-plan-exec-workflow\mcp-server\server.mjs']
+# cwd 必须是码道 CLI 的受信任目录（盘符大小写敏感）
+env = { CODEARTS_MCP_CWD = "D:\\你的项目目录", CODEARTS_MCP_TIMEOUT = "300000" }
+startup_timeout_sec = 30
